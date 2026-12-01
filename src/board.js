@@ -27,6 +27,15 @@ const ACTIONS = [
   },
   { name: 'ask', label: 'Set a day\'s question', input: { day: 'the day, as 2026-11-03', text: `the question everyone answers in a line, at most ${QUESTION} characters` } },
   { name: 'answer', label: 'Answer a day\'s question', input: { day: 'the day, as 2026-11-03', text: `your answer: one line, at most ${ANSWER} characters`, via: 'for an agent answering for its person: its own name (left out: by hand)' } },
+  {
+    name: 'edit',
+    label: 'Change an entry',
+    input: {
+      post: 'the entry\'s id (only its writer can change it)',
+      title: `the new headline, at most ${HEADLINE} characters (left out: as it is; an answer keeps its question)`,
+      text: 'the new text (left out: as it is)',
+    },
+  },
   { name: 'mood', label: 'Say how an entry felt', input: { post: 'the entry\'s id', mood: `${MOODS.join(' | ')} (null: take yours back)` } },
   { name: 'highlight', label: 'Mark an entry as a highlight', input: { post: 'the entry\'s id', on: 'true (left out: true) | false: no highlight after all' } },
 ];
@@ -200,9 +209,30 @@ export function act(name, input, state, me) {
     return post(`Q: ${question.text}`, text, 'answer', question.text);
   }
 
-  if (!['mood', 'highlight'].includes(name)) throw `no action "${name}"`;
+  if (!['edit', 'mood', 'highlight'].includes(name)) throw `no action "${name}"`;
   const entry = journal.entries.find((e) => e.id === asked.post);
   if (!entry) throw 'there is no such entry in this journal';
+  if (name === 'edit') {
+    // Weave counts only its author's edits: say so before anyone signs one that would count for nothing.
+    if (entry.author !== my.did) throw 'only who wrote an entry can change it';
+    const body = { target: entry.id };
+    if (asked.text !== undefined) {
+      if (typeof asked.text !== 'string' || !asked.text.trim()) throw 'an entry needs a few words under its headline';
+      if (asked.text.trim() !== entry.text) body.text = asked.text.trim();
+    }
+    if (asked.title !== undefined && entry.kind !== 'answer') {
+      const headline = line(asked.title);
+      if (!headline && entry.kind !== 'week') throw 'an entry needs a headline';
+      if (headline.length > HEADLINE) throw `a headline has at most ${HEADLINE} characters`;
+      // The title keeps what the journal reads from it: the week, the day it is about, who wrote it down.
+      const head = entry.kind === 'week' ? `The week${headline ? `: ${headline}` : ''}` : headline;
+      const full = [head, entry.day && spoken(entry.day), entry.via && `via ${entry.via}`].filter(Boolean).join(' · ');
+      const back = read(full, entry.time);
+      if (back.kind !== entry.kind || back.day !== entry.day || back.via !== entry.via) throw 'a headline can\'t begin with "Q:" or "The week:" or end in a day or "via …": the journal reads those itself';
+      if (back.title !== entry.title) body.title = full;
+    }
+    return JSON.stringify(body.text === undefined && body.title === undefined ? [] : [{ kind: 'weave.post.edit', body }]);
+  }
   if (name === 'mood') {
     const mood = asked.mood ?? null;
     const mine = entry.moods.find((m) => m.by === my.did)?.mood ?? null;

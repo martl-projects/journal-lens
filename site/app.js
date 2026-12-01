@@ -17,6 +17,7 @@ const folded = new Set(); // the days whose answers are drawn folded
 const typed = new Map(); // what is typed into the pages' own lines (an answer, a question), by line: it stays when the journal is drawn anew
 const born = new Map(); // by entry: since when it's there, if it came while we looked (it unfolds)
 const flags = new Map(); // by entry: what a friend just did with it ({name, text, since}), said for a moment
+const editing = new Map(); // by entry: what is typed into its editor ({title, text, at}), while it's being changed
 
 function act(name, input) {
   const id = ++next;
@@ -198,11 +199,77 @@ function entryFor(entry, day) {
   if (entry.votes) foot.append(Object.assign(el('span', 'extra', `▲ ${entry.votes}`), { title: 'Votes: ups minus downs' }));
   if (entry.chats) foot.append(Object.assign(el('span', 'extra', `${entry.chats} in chat`), { title: 'Messages in its chat' }));
 
+  // Its writer can change it: in place, the headline and the text become lines to write on.
+  if (entry.author === me.did) {
+    const pen = Object.assign(el('button', 'pen', 'change'), { type: 'button', title: 'Change the headline or the text' });
+    pen.addEventListener('click', () => {
+      editing.set(entry.id, { title: note && entry.title === 'The week' ? '' : entry.title, text: entry.text });
+      render(shown);
+      document.querySelector(`[data-key="edit-text-${entry.id}"]`)?.focus();
+    });
+    foot.append(pen);
+  }
+
   if (note) c.append(el('span', 'label', 'The week in a few lines'));
-  c.append(tape, el('h3', '', entry.title), byline(entry, day), text, more, foot);
+  if (editing.has(entry.id)) {
+    c.classList.add('editing');
+    c.append(tape, editorFor(entry), byline(entry, day));
+  } else c.append(tape, el('h3', '', entry.title), byline(entry, day), text, more, foot);
   c.addEventListener('dblclick', (e) => e.target.closest('button') || show(entry.id));
   c.addEventListener('keydown', (e) => e.target === c && e.key === 'Enter' && show(entry.id));
   return c;
+}
+
+/**
+ * An entry being changed: its headline and text as lines to write on (what's typed stays when the journal is drawn
+ * anew), Save (Ctrl+Enter) and Cancel (Esc). An answer keeps its question: only its text can change.
+ */
+function editorFor(entry) {
+  const draft = editing.get(entry.id);
+  const box = el('div', 'editor');
+  const keep = (field) => (e) => {
+    draft[field] = e.target.value;
+    draft.at = [field, e.target.selectionStart, e.target.selectionEnd];
+  };
+  const place = (input, field) => {
+    if (draft.at?.[0] === field) input.setSelectionRange(draft.at[1], draft.at[2]);
+  };
+  const title = Object.assign(el('input', 'edit-title'), { value: draft.title, maxLength: 140, autocomplete: 'off', placeholder: entry.kind === 'week' ? 'The week: a headline (may stay empty)' : 'Headline' });
+  title.dataset.key = `edit-title-${entry.id}`;
+  title.addEventListener('input', keep('title'));
+  title.addEventListener('select', keep('title'));
+  const text = Object.assign(el('textarea', 'edit-text'), { value: draft.text, rows: Math.min(18, Math.max(4, draft.text.split('\n').length + 1)) });
+  text.dataset.key = `edit-text-${entry.id}`;
+  text.addEventListener('input', keep('text'));
+  text.addEventListener('select', keep('text'));
+  text.addEventListener('click', keep('text'));
+  text.addEventListener('keyup', keep('text'));
+  const save = Object.assign(el('button', 'save', 'Save'), { type: 'button' });
+  const cancel = Object.assign(el('button', 'cancel', 'Cancel'), { type: 'button' });
+  const close = () => {
+    editing.delete(entry.id);
+    render(shown);
+  };
+  const go = () => {
+    const input = { post: entry.id, text: draft.text };
+    if (entry.kind !== 'answer') input.title = draft.title;
+    ask(save, 'edit', input).then((went) => went && close());
+  };
+  save.addEventListener('click', go);
+  cancel.addEventListener('click', close);
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) go();
+    else if (e.key === 'Escape') close();
+  });
+  const buttons = el('div', 'edit-buttons');
+  buttons.append(cancel, save);
+  if (entry.kind === 'answer') box.append(el('h3', '', entry.title), text, buttons);
+  else box.append(title, text, buttons);
+  queueMicrotask(() => {
+    place(title, 'title');
+    place(text, 'text');
+  });
+  return box;
 }
 
 /** "read on" under every text that is cut (it doesn't fit its lines). */

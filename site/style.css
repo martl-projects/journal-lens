@@ -245,3 +245,19 @@ button.cell:hover .n { text-decoration: underline; }
   .entries, .answers { margin-right: -12px; padding-right: 12px; }
   .tape { right: -20px; }
 }
+
+/* Changing an entry: its headline and text become lines to write on, in place. */
+.pen { font: 11px var(--mono); color: var(--pencil); opacity: 0; transition: opacity .15s; }
+.entry:hover .pen, .pen:focus-visible { opacity: 1; }
+.pen:hover { color: var(--stamp); text-decoration: underline; }
+.editor { display: grid; gap: 2px; }
+.editor .edit-title, .editor .edit-text { display: block; width: 100%; padding: 0; border: 0; outline: 0; color: var(--ink); background: var(--rules); }
+.editor .edit-title { height: var(--row); font: 600 16px/var(--row) var(--serif); }
+.editor .edit-text { resize: vertical; font: 15.5px/var(--row) var(--serif); background-attachment: local; }
+.editor .edit-title::placeholder { font-weight: 400; font-style: italic; color: var(--pencil); }
+.edit-buttons { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 2px; }
+.edit-buttons button { padding: 3px 10px; border: 1.5px solid; border-radius: 3px; font: 700 11px/1.35 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--stamp); transition: background .15s, color .15s; }
+.edit-buttons .cancel { color: var(--pencil); border-color: transparent; }
+.edit-buttons .save:hover { color: var(--paper); background: var(--stamp); }
+.edit-buttons button.asking { opacity: .6; }
+.entry.editing { outline: 1.5px dashed var(--stamp); outline-offset: 3px; }
