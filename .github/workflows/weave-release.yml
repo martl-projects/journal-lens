@@ -1,0 +1,38 @@
+# Weave release: pushing a version tag (v1.2.0) builds journal as a WebAssembly component (npm run
+# build), packs it with its site into journal-<tag>-wasm.tar.gz and attaches that to the GitHub release.
+# Weave runs it itself: hosts need nothing installed. Then: weave app release <tag>.
+name: Weave release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run build
+          npm test
+      - name: Pack
+        shell: bash
+        run: |
+          set -e
+          dir="build/journal"
+          mkdir -p "$dir" dist
+          cp board.wasm "$dir/board.wasm"
+          cp -r site "$dir/site"
+          tar -czf "dist/journal-${GITHUB_REF_NAME}-wasm.tar.gz" -C build journal
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

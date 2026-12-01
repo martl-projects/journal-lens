@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "jco componentize src/board.js --wit wit --world-name board --disable all -o board.wasm"
+    "build": "jco componentize src/board.js --wit wit --world-name board --disable all -o board.wasm",
+    "test": "node --test test/board.test.js"
   },
   "devDependencies": {
     "@bytecodealliance/componentize-js": "^0.23.0",

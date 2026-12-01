@@ -8,6 +8,8 @@ npm run build              # → board.wasm
 tar -czf journal.tar.gz board.wasm site
 ```
 
+Releasing: push a tag (`v0.3.0`); the workflow builds, tests and attaches `journal-<tag>-wasm.tar.gz`; then in Weave `weave app release v0.3.0 -p <the Weave project> --repo martl-projects/journal-lens`, and re-pin the board.
+
 ## What one sees
 
 Made for the room a board has in Weave's window (about 540 × 480; the page scrolls). From the top:

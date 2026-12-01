@@ -1,5 +1,17 @@
 {
   "app": "journal",
   "name": "Journal",
-  "client": { "component": "board.wasm", "site": "site", "writes": ["weave.post", "weave.post.edit", "journal.mood", "journal.highlight", "journal.question"] }
+  "version": "0.2.0",
+  "about": "A journal kept together: a day is a page with everyone's entries, a question everyone answers in a line, how the days felt, highlights and the week in a few lines. Its writer can change an entry in place.",
+  "client": {
+    "component": "board.wasm",
+    "site": "site",
+    "writes": [
+      "weave.post",
+      "weave.post.edit",
+      "journal.mood",
+      "journal.highlight",
+      "journal.question"
+    ]
+  }
 }
